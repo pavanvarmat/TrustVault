@@ -170,8 +170,28 @@
 }
 
 @media (max-width: 540px) {
+  .app-topbar {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .app-page-title {
+    font-size: 1.0625rem;
+  }
+
+  .app-page-subtitle {
+    display: none;
+  }
+
   .app-upload-label {
     display: none;
+  }
+
+  .notif-dropdown {
+    position: fixed;
+    top: 64px;
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
   }
 
   .app-main-content {

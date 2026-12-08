@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FileText, Eye, Download, Share2, Trash2 } from 'lucide-react';
 import PermissionBadge from '../common/PermissionBadge';
+import DocumentCard from './DocumentCard';
 import { formatFileSize, formatDateTime, formatFileType } from '../../utils/formatters';
 import './Documents.css';
 
@@ -11,9 +12,10 @@ function DocumentTable({
   onDelete,
 }) {
   return (
-    <div className="table-card card">
-      <div className="table-scroll">
-        <table className="data-table">
+    <>
+      <div className="table-card card doc-desktop-table">
+        <div className="table-scroll">
+          <table className="data-table">
           <thead>
             <tr>
               <th>Document Name</th>
@@ -127,6 +129,20 @@ function DocumentTable({
         </table>
       </div>
     </div>
+
+      {/* Stacked Card Layout for Mobile Viewports */}
+      <div className="doc-mobile-cards">
+        {documents.map((doc) => (
+          <DocumentCard
+            key={`card-${doc.shareId || doc.id}`}
+            document={doc}
+            mode={mode}
+            onDownload={onDownload}
+            onDelete={onDelete}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 

@@ -190,7 +190,7 @@ function ShareManagementPage() {
             <select
               id="share-doc-select"
               className="ws-select"
-              style={{ flex: 1, minWidth: '240px' }}
+              style={{ flex: 1, minWidth: 0, width: '100%' }}
               value={selectedDocId}
               onChange={(e) => {
                 const nextId = e.target.value;

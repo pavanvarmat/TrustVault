@@ -11,6 +11,7 @@
 html {
   font-size: 16px;
   scroll-behavior: smooth;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -22,6 +23,7 @@ body {
   color: var(--color-text-main);
   line-height: 1.6;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 h1,
@@ -272,5 +274,14 @@ svg {
   .container {
     padding-left: var(--space-4);
     padding-right: var(--space-4);
+  }
+
+  .btn {
+    min-height: 42px;
+    touch-action: manipulation;
+  }
+
+  .btn-sm {
+    min-height: 38px;
   }
 }

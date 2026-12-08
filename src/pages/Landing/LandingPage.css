@@ -882,6 +882,29 @@
   .contact-card {
     padding: var(--space-6);
   }
+
+  .contact-actions,
+  .contact-actions .btn,
+  .cta-inner .btn {
+    width: 100%;
+  }
+
+  .illustration-topbar,
+  .illustration-schematic,
+  .illustration-footer {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .schematic-node,
+  .schematic-rule-row {
+    flex-wrap: wrap;
+    padding: var(--space-3);
+  }
+
+  .hero-trust-row {
+    gap: var(--space-4);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

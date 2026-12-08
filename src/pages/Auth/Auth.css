@@ -455,6 +455,19 @@
   .auth-visual-panel,
   .auth-form-panel,
   .auth-single-card {
-    padding: var(--space-6);
+    padding: var(--space-5);
+  }
+
+  .auth-visual-heading {
+    font-size: 1.375rem;
+  }
+
+  .auth-form-title {
+    font-size: 1.375rem;
+  }
+
+  .strength-meta {
+    flex-direction: column;
+    gap: 2px;
   }
 }
