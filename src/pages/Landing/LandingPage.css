@@ -361,6 +361,8 @@
 
 .workflow-card {
   padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
   transition:
     box-shadow var(--transition-base),
     border-color var(--transition-base);
@@ -400,6 +402,72 @@
 .workflow-description {
   font-size: 0.9375rem;
   color: var(--color-text-secondary);
+}
+
+/* Interactive Grid Blocks */
+.interactive-block {
+  cursor: pointer;
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base),
+    background-color var(--transition-fast);
+}
+
+.interactive-block:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-secondary);
+  box-shadow: var(--shadow-md);
+}
+
+.interactive-block-dark {
+  cursor: pointer;
+  transition:
+    transform var(--transition-base),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.interactive-block-dark:hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.11);
+  border-color: rgba(147, 197, 253, 0.5);
+}
+
+.block-action-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-4);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-secondary);
+  opacity: 0.85;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.interactive-block:hover .block-action-hint {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.block-action-hint-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: var(--space-4);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #93c5fd;
+  opacity: 0.85;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.interactive-block-dark:hover .block-action-hint-light {
+  opacity: 1;
+  transform: translateX(2px);
 }
 
 /* Security Section */
@@ -445,6 +513,8 @@
   border-radius: var(--radius-lg);
   background-color: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
 }
 
 .security-icon {

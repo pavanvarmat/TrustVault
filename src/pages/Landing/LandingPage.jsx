@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ShieldCheck,
   Lock,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
+import { useAuth } from '../../context/AuthContext';
 import './LandingPage.css';
 
 const FEATURES = [
@@ -31,6 +32,7 @@ const FEATURES = [
     title: 'Private Document Storage',
     description:
       'Every uploaded file is stored privately without public URLs or open directory access.',
+    route: '/documents',
   },
   {
     id: 'secure-sharing',
@@ -38,6 +40,7 @@ const FEATURES = [
     title: 'Secure Document Sharing',
     description:
       'Share confidential documents selectively with verified users instead of distributing open links.',
+    route: '/sharing',
   },
   {
     id: 'view-download-permissions',
@@ -45,6 +48,7 @@ const FEATURES = [
     title: 'View & Download Permissions',
     description:
       'Assign explicit VIEW or DOWNLOAD permissions per recipient based on what they need.',
+    route: '/shared',
   },
   {
     id: 'instant-revocation',
@@ -52,6 +56,7 @@ const FEATURES = [
     title: 'Instant Access Revocation',
     description:
       'Withdraw shared access immediately whenever collaboration ends or requirements change.',
+    route: '/sharing',
   },
   {
     id: 'audit-trail',
@@ -59,6 +64,7 @@ const FEATURES = [
     title: 'Tamper-Evident Audit Trail',
     description:
       'Keep an immutable, read-only log of logins, uploads, shares, revocations, views, and downloads.',
+    route: '/audit',
   },
   {
     id: 'server-access-control',
@@ -66,6 +72,7 @@ const FEATURES = [
     title: 'Server-Side Access Control',
     description:
       'Every document request is authorized independently on the backend before content is served.',
+    route: '/documents',
   },
   {
     id: 'secure-auth',
@@ -73,6 +80,7 @@ const FEATURES = [
     title: 'Secure Authentication',
     description:
       'Session-based authentication protects user accounts without exposing secrets in browser storage.',
+    route: '/settings',
   },
   {
     id: 'document-ownership',
@@ -80,6 +88,7 @@ const FEATURES = [
     title: 'Document Ownership',
     description:
       'Document owners retain exclusive authority to manage shares, revoke recipients, or delete files.',
+    route: '/documents',
   },
   {
     id: 'activity-monitoring',
@@ -87,6 +96,7 @@ const FEATURES = [
     title: 'Activity Monitoring',
     description:
       'Review chronological document interactions across actors and timestamps for full accountability.',
+    route: '/audit',
   },
 ];
 
@@ -97,6 +107,7 @@ const HOW_IT_WORKS_STEPS = [
     title: 'Create your account.',
     description:
       'Register your workspace credentials and sign in through a verified session.',
+    route: '/dashboard',
   },
   {
     step: '02',
@@ -104,6 +115,7 @@ const HOW_IT_WORKS_STEPS = [
     title: 'Upload your confidential document.',
     description:
       'Add sensitive files to private storage where access defaults strictly to you as owner.',
+    route: '/upload',
   },
   {
     step: '03',
@@ -111,6 +123,7 @@ const HOW_IT_WORKS_STEPS = [
     title: 'Share it with selected users.',
     description:
       'Choose specific registered recipients and assign either VIEW or DOWNLOAD permissions.',
+    route: '/sharing',
   },
   {
     step: '04',
@@ -118,6 +131,7 @@ const HOW_IT_WORKS_STEPS = [
     title: 'Manage permissions and revoke access whenever required.',
     description:
       'Monitor audit activity and revoke any recipient’s access immediately when needed.',
+    route: '/sharing',
   },
 ];
 
@@ -127,41 +141,49 @@ const SECURITY_PILLARS = [
     title: 'Password Hashing',
     description:
       'User credentials are verified securely on the backend; plaintext passwords are never stored in browser storage.',
+    route: '/settings',
   },
   {
     icon: Server,
     title: 'Server-Side Authorisation',
     description:
       'UI controls guide workflow, while backend middleware enforces ownership and role permissions on every request.',
+    route: '/documents',
   },
   {
     icon: FileLock2,
     title: 'Private File Storage',
     description:
       'Internal storage paths and raw file locations remain hidden on the server and are never exposed to clients.',
+    route: '/upload',
   },
   {
     icon: CheckCircle2,
     title: 'Permission Verification',
     description:
       'Each VIEW and DOWNLOAD endpoint validates active recipient permissions before streaming document data.',
+    route: '/shared',
   },
   {
     icon: Ban,
     title: 'Immediate Revocation',
     description:
       'Revoking a share invalidates recipient access on subsequent requests with no stale link windows.',
+    route: '/sharing',
   },
   {
     icon: FileSearch,
     title: 'Tamper-Evident Audit Records',
     description:
       'Security events are appended chronologically without frontend edit or delete controls.',
+    route: '/audit',
   },
 ];
 
 function LandingPage() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (location.hash) {
@@ -180,6 +202,25 @@ function LandingPage() {
     const target = document.getElementById('features');
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  /**
+   * Navigate directly to the target workspace page if authenticated;
+   * otherwise route directly to /login preserving the intended destination.
+   */
+  const handleBlockNavigate = (targetRoute = '/dashboard') => {
+    if (isAuthenticated) {
+      navigate(targetRoute);
+    } else {
+      navigate('/login', { state: { from: { pathname: targetRoute } } });
+    }
+  };
+
+  const handleBlockKeyDown = (event, targetRoute) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleBlockNavigate(targetRoute);
     }
   };
 
@@ -208,8 +249,11 @@ function LandingPage() {
               </p>
 
               <div className="hero-actions">
-                <Link to="/register" className="btn btn-primary btn-lg">
-                  <span>Get Started</span>
+                <Link
+                  to={isAuthenticated ? '/dashboard' : '/register'}
+                  className="btn btn-primary btn-lg"
+                >
+                  <span>{isAuthenticated ? 'Open Dashboard' : 'Get Started'}</span>
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
                 <a
@@ -252,7 +296,13 @@ function LandingPage() {
               </div>
 
               <div className="illustration-schematic">
-                <div className="schematic-node">
+                <div
+                  className="schematic-node interactive-block"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => handleBlockNavigate('/documents')}
+                  onKeyDown={(e) => handleBlockKeyDown(e, '/documents')}
+                >
                   <div className="schematic-icon schematic-icon-navy" aria-hidden="true">
                     <FileLock2 size={22} />
                   </div>
@@ -270,7 +320,13 @@ function LandingPage() {
                 </div>
 
                 <div className="schematic-rules">
-                  <div className="schematic-rule-row">
+                  <div
+                    className="schematic-rule-row interactive-block"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate('/shared')}
+                    onKeyDown={(e) => handleBlockKeyDown(e, '/shared')}
+                  >
                     <div>
                       <span className="rule-title">Read-Only Access</span>
                       <span className="rule-desc">In-app document inspection</span>
@@ -278,7 +334,13 @@ function LandingPage() {
                     <span className="policy-tag policy-tag-blue">VIEW</span>
                   </div>
 
-                  <div className="schematic-rule-row">
+                  <div
+                    className="schematic-rule-row interactive-block"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate('/shared')}
+                    onKeyDown={(e) => handleBlockKeyDown(e, '/shared')}
+                  >
                     <div>
                       <span className="rule-title">Authorized Export</span>
                       <span className="rule-desc">Controlled server download stream</span>
@@ -286,7 +348,13 @@ function LandingPage() {
                     <span className="policy-tag policy-tag-green">DOWNLOAD</span>
                   </div>
 
-                  <div className="schematic-rule-row">
+                  <div
+                    className="schematic-rule-row interactive-block"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate('/sharing')}
+                    onKeyDown={(e) => handleBlockKeyDown(e, '/sharing')}
+                  >
                     <div>
                       <span className="rule-title">Revoked Recipient</span>
                       <span className="rule-desc">Access blocked immediately</span>
@@ -296,7 +364,13 @@ function LandingPage() {
                 </div>
               </div>
 
-              <div className="illustration-footer">
+              <div
+                className="illustration-footer interactive-block"
+                role="button"
+                tabIndex={0}
+                onClick={() => handleBlockNavigate('/audit')}
+                onKeyDown={(e) => handleBlockKeyDown(e, '/audit')}
+              >
                 <FileSearch size={15} aria-hidden="true" />
                 <span>Every access decision is recorded in the audit trail</span>
               </div>
@@ -313,8 +387,8 @@ function LandingPage() {
                 Designed around ownership, permissions, and accountability
               </h2>
               <p className="section-subtitle">
-                Every workflow in TrustVault enforces clear boundaries between
-                owners, authorized recipients, and system logs.
+                Select any capability below to jump directly into your workspace
+                (or sign in to access it).
               </p>
             </div>
 
@@ -322,12 +396,23 @@ function LandingPage() {
               {FEATURES.map((feature) => {
                 const IconComponent = feature.icon;
                 return (
-                  <article key={feature.id} className="feature-card card">
+                  <article
+                    key={feature.id}
+                    className="feature-card card interactive-block"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate(feature.route)}
+                    onKeyDown={(e) => handleBlockKeyDown(e, feature.route)}
+                  >
                     <div className="feature-icon-wrap" aria-hidden="true">
                       <IconComponent size={22} />
                     </div>
                     <h3 className="feature-title">{feature.title}</h3>
                     <p className="feature-description">{feature.description}</p>
+                    <span className="block-action-hint" aria-hidden="true">
+                      <span>{isAuthenticated ? 'Open feature' : 'Sign in to access'}</span>
+                      <ArrowRight size={14} />
+                    </span>
                   </article>
                 );
               })}
@@ -353,7 +438,14 @@ function LandingPage() {
               {HOW_IT_WORKS_STEPS.map((item) => {
                 const StepIcon = item.icon;
                 return (
-                  <article key={item.step} className="workflow-card card">
+                  <article
+                    key={item.step}
+                    className="workflow-card card interactive-block"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate(item.route)}
+                    onKeyDown={(e) => handleBlockKeyDown(e, item.route)}
+                  >
                     <div className="workflow-top">
                       <span className="workflow-step-num">{item.step}</span>
                       <span className="workflow-icon-wrap" aria-hidden="true">
@@ -362,6 +454,10 @@ function LandingPage() {
                     </div>
                     <h3 className="workflow-title">{item.title}</h3>
                     <p className="workflow-description">{item.description}</p>
+                    <span className="block-action-hint" aria-hidden="true">
+                      <span>{isAuthenticated ? 'Open step' : 'Sign in to start'}</span>
+                      <ArrowRight size={14} />
+                    </span>
                   </article>
                 );
               })}
@@ -387,12 +483,23 @@ function LandingPage() {
               {SECURITY_PILLARS.map((pillar) => {
                 const PillarIcon = pillar.icon;
                 return (
-                  <article key={pillar.title} className="security-card">
+                  <article
+                    key={pillar.title}
+                    className="security-card interactive-block-dark"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => handleBlockNavigate(pillar.route)}
+                    onKeyDown={(e) => handleBlockKeyDown(e, pillar.route)}
+                  >
                     <div className="security-icon" aria-hidden="true">
                       <PillarIcon size={20} />
                     </div>
                     <h3 className="security-card-title">{pillar.title}</h3>
                     <p className="security-card-detail">{pillar.description}</p>
+                    <span className="block-action-hint-light" aria-hidden="true">
+                      <span>{isAuthenticated ? 'Inspect in workspace' : 'Sign in to inspect'}</span>
+                      <ArrowRight size={14} />
+                    </span>
                   </article>
                 );
               })}
@@ -422,7 +529,13 @@ function LandingPage() {
               </p>
             </div>
 
-            <div className="about-summary card">
+            <div
+              className="about-summary card interactive-block"
+              role="button"
+              tabIndex={0}
+              onClick={() => handleBlockNavigate('/dashboard')}
+              onKeyDown={(e) => handleBlockKeyDown(e, '/dashboard')}
+            >
               <h3 className="about-summary-title">Core Design Principles</h3>
               <ul className="about-list">
                 <li className="about-list-item">
@@ -442,6 +555,10 @@ function LandingPage() {
                   <span>Read-only audit visibility for security accountability</span>
                 </li>
               </ul>
+              <span className="block-action-hint" style={{ marginTop: 'var(--space-5)' }} aria-hidden="true">
+                <span>{isAuthenticated ? 'Go to Dashboard' : 'Sign in to continue'}</span>
+                <ArrowRight size={14} />
+              </span>
             </div>
           </div>
         </section>
@@ -464,8 +581,11 @@ function LandingPage() {
                   <Mail size={16} aria-hidden="true" />
                   <span>Direct inquiry form pending backend integration</span>
                 </div>
-                <Link to="/register" className="btn btn-outline">
-                  Get Started With Your Account
+                <Link
+                  to={isAuthenticated ? '/dashboard' : '/register'}
+                  className="btn btn-outline"
+                >
+                  {isAuthenticated ? 'Open Workspace' : 'Get Started With Your Account'}
                 </Link>
               </div>
             </div>
@@ -484,8 +604,11 @@ function LandingPage() {
                 permissions, and track every document event.
               </p>
             </div>
-            <Link to="/register" className="btn btn-secondary btn-lg">
-              <span>Create Your Free Account</span>
+            <Link
+              to={isAuthenticated ? '/dashboard' : '/register'}
+              className="btn btn-secondary btn-lg"
+            >
+              <span>{isAuthenticated ? 'Open Dashboard' : 'Create Your Free Account'}</span>
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
