@@ -60,4 +60,4 @@ Verified guarantees:
 
 1. **Database:** Create a free **MongoDB Atlas** cluster (M0) and copy the `MONGODB_URI`.
 2. **Backend (Render):** Create a Web Service pointing to `server/` (or use `render.yaml`), set `NODE_ENV=production`, `MONGODB_URI`, `FIREBASE_PROJECT_ID=trustvalut`, and `CORS_ORIGINS=https://your-frontend.vercel.app`.
-3. **Frontend (Vercel / Netlify):** Deploy the root Vite app (`npm run build`, output `dist`), set `VITE_API_BASE_URL=https://your-backend.onrender.com`, and add your deployed frontend domain to **Firebase Console → Authentication → Settings → Authorized domains**.
+3. **Frontend (Vercel / Netlify):** Deploy the repository root (`./`, framework `Vite`, `npm run build`, output `dist`, SPA rewrites configured in `vercel.json`), set `VITE_API_BASE_URL=https://your-backend.onrender.com`, and add your deployed frontend domain to **Firebase Console → Authentication → Settings → Authorized domains**.
