@@ -134,6 +134,8 @@ router.get('/dashboard', requireAuth, async (req, res, next) => {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
       .slice(0, 6);
 
+    const ownedDocIdStrings = new Set(ownedDocIds.map((id) => id.toString()));
+
     return res.json({
       stats: {
         totalOwned: ownedDocs.length,
@@ -141,16 +143,25 @@ router.get('/dashboard', requireAuth, async (req, res, next) => {
         sharedWithMe: validIncoming.length,
       },
       recentDocuments,
-      recentAuditEvents: recentAuditEvents.map((e) => ({
-        id: e._id.toString(),
-        sequence: e.sequence,
-        actorEmail: e.actorEmail,
-        actorName: e.actorName,
-        action: e.action,
-        documentName: e.documentName,
-        permission: e.permission,
-        timestamp: e.timestamp,
-      })),
+      recentAuditEvents: recentAuditEvents.map((e) => {
+        const docIdStr = e.documentId ? e.documentId.toString() : null;
+        const hideRestricted =
+          req.user.role !== 'ADMIN' &&
+          e.action === 'ACCESS_DENIED' &&
+          docIdStr &&
+          !ownedDocIdStrings.has(docIdStr);
+
+        return {
+          id: e._id.toString(),
+          sequence: e.sequence,
+          actorEmail: e.actorEmail,
+          actorName: e.actorName,
+          action: e.action,
+          documentName: hideRestricted ? '[Restricted Document]' : e.documentName,
+          permission: e.permission,
+          timestamp: e.timestamp,
+        };
+      }),
     });
   } catch (error) {
     return next(error);

@@ -156,6 +156,22 @@ describe('TrustVault Security Guarantees (G1 - G5)', () => {
 
     // Non-existent / malformed ID returns 404
     assert.equal((await bobAgent.get('/api/documents/not-a-valid-id')).status, 404);
+
+    // Bob's own audit log & dashboard must NOT leak Alice's private document name on ACCESS_DENIED
+    const bobAudit = await bobAgent.get('/api/audit');
+    assert.equal(bobAudit.status, 200);
+    const deniedEntries = bobAudit.body.events.filter((e) => e.action === 'ACCESS_DENIED');
+    assert.ok(deniedEntries.length >= 1);
+    for (const entry of deniedEntries) {
+      assert.equal(entry.documentName, '[Restricted Document]');
+      assert.equal(entry.documentId, null);
+    }
+
+    const bobDash = await bobAgent.get('/api/documents/dashboard');
+    assert.equal(bobDash.status, 200);
+    for (const entry of bobDash.body.recentAuditEvents.filter((e) => e.action === 'ACCESS_DENIED')) {
+      assert.equal(entry.documentName, '[Restricted Document]');
+    }
   });
 
   it('G3: enforces VIEW vs DOWNLOAD permission levels strictly on the server', async () => {

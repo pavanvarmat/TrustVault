@@ -63,3 +63,14 @@ An honest, chronological record of prompts, AI outputs, flaws caught during revi
 - **What was wrong with it:** When the frontend and backend are deployed on separate origins (e.g., `vercel.app` and `onrender.com`), the browser isolates `document.cookie` by origin, so Axios cannot read a backend cookie to copy it into `X-XSRF-TOKEN`—causing legitimate uploads, shares, and revocations to fail with `403`.
 - **What I did instead:**
   - Returned the session-bound `csrfToken` in `/api/auth/login`, `/api/auth/google`, and `/api/auth/me` JSON payloads and cached it strictly in JS memory (`setCsrfToken` in `src/services/api.js`, never `localStorage`) so the Axios request interceptor always attaches `X-XSRF-TOKEN` across both local and cross-origin deployments.
+
+---
+
+## Entry 6 — 2026-12-08 — Preventing Document Name Metadata Leaks in Denied Audit Entries (G1 & G5)
+- **Commit:** *(security audit hardening commit)*
+- **What I asked for:** Audit all backend routes against G1–G5 to ensure an unauthorized user cannot learn anything about unshared documents by probing document IDs.
+- **What the AI produced:** `authorizeDocument` recorded `ACCESS_DENIED` audit entries with `documentId` and `documentName`, and both `GET /api/audit` and `GET /api/documents/dashboard` returned all events where `actorId === req.user._id` verbatim.
+- **What was wrong with it:** If an attacker guesses a valid document ID, receives `403 Forbidden`, and then queries their own `GET /api/audit` or `GET /api/documents/dashboard`, the returned `ACCESS_DENIED` entry leaked the secret document's `documentName` and `documentId`.
+- **What I did instead:**
+  - Masked `documentName` (`'[Restricted Document]'`) and `documentId` (`null`) on `ACCESS_DENIED` entries whenever the caller is neither an `ADMIN` nor the document's owner (`server/src/routes/auditRoutes.js` and `server/src/routes/documentRoutes.js`), while preserving full metadata for the document owner and admin.
+  - Added regression assertions in `server/tests/security.test.js` proving an intruder's audit log and dashboard never disclose the target filename.

@@ -18,11 +18,13 @@ router.get('/', requireAuth, async (req, res, next) => {
     const chain = await verifyAuditChain();
 
     let query = {};
+    let ownedDocIdSet = new Set();
     if (req.user.role !== 'ADMIN') {
       const ownedDocs = await Document.find({ ownerId: req.user._id })
         .select('_id')
         .lean();
       const ownedDocIds = ownedDocs.map((d) => d._id);
+      ownedDocIdSet = new Set(ownedDocIds.map((id) => id.toString()));
 
       query = {
         $or: [
@@ -62,20 +64,29 @@ router.get('/', requireAuth, async (req, res, next) => {
         checkedCount: chain.checkedCount,
         brokenAtSequence: chain.brokenAtSequence,
       },
-      events: paginated.map((e) => ({
-        id: e._id.toString(),
-        sequence: e.sequence,
-        actorName: e.actorName,
-        actorEmail: e.actorEmail,
-        action: e.action,
-        documentId: e.documentId ? e.documentId.toString() : null,
-        documentName: e.documentName,
-        targetUserEmail: e.targetUserEmail,
-        permission: e.permission,
-        details: e.details,
-        timestamp: e.timestamp,
-        integrityVerified: Boolean(chain.verifiedMap.get(e._id.toString())),
-      })),
+      events: paginated.map((e) => {
+        const docIdStr = e.documentId ? e.documentId.toString() : null;
+        const hideRestrictedDocInfo =
+          req.user.role !== 'ADMIN' &&
+          e.action === 'ACCESS_DENIED' &&
+          docIdStr &&
+          !ownedDocIdSet.has(docIdStr);
+
+        return {
+          id: e._id.toString(),
+          sequence: e.sequence,
+          actorName: e.actorName,
+          actorEmail: e.actorEmail,
+          action: e.action,
+          documentId: hideRestrictedDocInfo ? null : docIdStr,
+          documentName: hideRestrictedDocInfo ? '[Restricted Document]' : e.documentName,
+          targetUserEmail: e.targetUserEmail,
+          permission: e.permission,
+          details: hideRestrictedDocInfo ? 'Unauthorized access attempt refused' : e.details,
+          timestamp: e.timestamp,
+          integrityVerified: Boolean(chain.verifiedMap.get(e._id.toString())),
+        };
+      }),
       pagination: {
         page,
         limit,
