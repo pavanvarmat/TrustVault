@@ -23,6 +23,7 @@ import {
 import Navbar from '../../components/layout/Navbar';
 import Footer from '../../components/layout/Footer';
 import { useAuth } from '../../context/AuthContext';
+import { useScrollReveal } from '../../hooks/useScrollReveal';
 import './LandingPage.css';
 
 const FEATURES = [
@@ -185,6 +186,14 @@ function LandingPage() {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
 
+  useScrollReveal();
+
+  const handleCardSpotlight = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`);
+  };
+
   useEffect(() => {
     if (location.hash) {
       const targetId = location.hash.replace('#', '');
@@ -231,8 +240,10 @@ function LandingPage() {
       <main>
         {/* Hero Section */}
         <section className="hero-section">
+          <div className="hero-backdrop-grid" aria-hidden="true" />
+          <div className="hero-ambient-glow" aria-hidden="true" />
           <div className="container hero-grid">
-            <div className="hero-content">
+            <div className="hero-content hero-enter">
               <div className="hero-badge">
                 <ShieldCheck size={16} aria-hidden="true" />
                 <span>Your Documents. Your Control. Your Security.</span>
@@ -284,7 +295,7 @@ function LandingPage() {
 
             {/* Security & Document Architecture Illustration */}
             <aside
-              className="hero-illustration card"
+              className="hero-illustration card hero-enter-delayed"
               aria-label="TrustVault security and document permission illustration"
             >
               <div className="illustration-topbar">
@@ -292,7 +303,10 @@ function LandingPage() {
                   <ShieldCheck size={16} aria-hidden="true" />
                   <span>TrustVault Access Guard</span>
                 </div>
-                <span className="illustration-pill">Server Verified</span>
+                <span className="illustration-pill">
+                  <span className="live-pulse-dot" aria-hidden="true" />
+                  <span>Server Verified</span>
+                </span>
               </div>
 
               <div className="illustration-schematic">
@@ -314,9 +328,9 @@ function LandingPage() {
                 </div>
 
                 <div className="schematic-connector" aria-hidden="true">
-                  <span className="connector-line" />
+                  <span className="connector-line connector-scan" />
                   <span className="connector-label">Backend Permission Check</span>
-                  <span className="connector-line" />
+                  <span className="connector-line connector-scan" />
                 </div>
 
                 <div className="schematic-rules">
@@ -381,7 +395,7 @@ function LandingPage() {
         {/* Features Section */}
         <section id="features" className="section section-alt">
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal>
               <span className="section-eyebrow">Platform Capabilities</span>
               <h2 className="section-title">
                 Designed around ownership, permissions, and accountability
@@ -393,14 +407,17 @@ function LandingPage() {
             </div>
 
             <div className="features-grid">
-              {FEATURES.map((feature) => {
+              {FEATURES.map((feature, index) => {
                 const IconComponent = feature.icon;
                 return (
                   <article
                     key={feature.id}
-                    className="feature-card card interactive-block"
+                    data-reveal
+                    style={{ '--reveal-delay': `${index * 45}ms` }}
+                    className="feature-card spotlight-card card interactive-block"
                     role="button"
                     tabIndex={0}
+                    onMouseMove={handleCardSpotlight}
                     onClick={() => handleBlockNavigate(feature.route)}
                     onKeyDown={(e) => handleBlockKeyDown(e, feature.route)}
                   >
@@ -423,7 +440,7 @@ function LandingPage() {
         {/* How It Works Section */}
         <section id="how-it-works" className="section">
           <div className="container">
-            <div className="section-header">
+            <div className="section-header" data-reveal>
               <span className="section-eyebrow">How It Works</span>
               <h2 className="section-title">
                 Four clear steps from upload to revocation
@@ -435,14 +452,17 @@ function LandingPage() {
             </div>
 
             <div className="workflow-grid">
-              {HOW_IT_WORKS_STEPS.map((item) => {
+              {HOW_IT_WORKS_STEPS.map((item, index) => {
                 const StepIcon = item.icon;
                 return (
                   <article
                     key={item.step}
-                    className="workflow-card card interactive-block"
+                    data-reveal
+                    style={{ '--reveal-delay': `${index * 65}ms` }}
+                    className="workflow-card spotlight-card card interactive-block"
                     role="button"
                     tabIndex={0}
+                    onMouseMove={handleCardSpotlight}
                     onClick={() => handleBlockNavigate(item.route)}
                     onKeyDown={(e) => handleBlockKeyDown(e, item.route)}
                   >
@@ -468,7 +488,7 @@ function LandingPage() {
         {/* Security Section */}
         <section id="security" className="section section-navy">
           <div className="container">
-            <div className="security-header">
+            <div className="security-header" data-reveal>
               <span className="security-eyebrow">Security Architecture</span>
               <h2 className="security-title">
                 Security Is Not an Add-on. It&apos;s Our Foundation.
@@ -480,14 +500,17 @@ function LandingPage() {
             </div>
 
             <div className="security-grid">
-              {SECURITY_PILLARS.map((pillar) => {
+              {SECURITY_PILLARS.map((pillar, index) => {
                 const PillarIcon = pillar.icon;
                 return (
                   <article
                     key={pillar.title}
-                    className="security-card interactive-block-dark"
+                    data-reveal
+                    style={{ '--reveal-delay': `${index * 55}ms` }}
+                    className="security-card spotlight-card-dark interactive-block-dark"
                     role="button"
                     tabIndex={0}
+                    onMouseMove={handleCardSpotlight}
                     onClick={() => handleBlockNavigate(pillar.route)}
                     onKeyDown={(e) => handleBlockKeyDown(e, pillar.route)}
                   >
@@ -510,7 +533,7 @@ function LandingPage() {
         {/* About TrustVault Section */}
         <section id="about" className="section section-alt">
           <div className="container about-grid">
-            <div className="about-content">
+            <div className="about-content" data-reveal>
               <span className="section-eyebrow">About TrustVault</span>
               <h2 className="section-title">
                 Built for deliberate, permission-controlled document sharing
@@ -530,9 +553,12 @@ function LandingPage() {
             </div>
 
             <div
-              className="about-summary card interactive-block"
+              data-reveal
+              style={{ '--reveal-delay': '90ms' }}
+              className="about-summary spotlight-card card interactive-block"
               role="button"
               tabIndex={0}
+              onMouseMove={handleCardSpotlight}
               onClick={() => handleBlockNavigate('/dashboard')}
               onKeyDown={(e) => handleBlockKeyDown(e, '/dashboard')}
             >
@@ -566,7 +592,7 @@ function LandingPage() {
         {/* Contact Section */}
         <section id="contact" className="section contact-section">
           <div className="container">
-            <div className="contact-card card">
+            <div className="contact-card card" data-reveal>
               <div className="contact-info">
                 <span className="section-eyebrow">Contact &amp; Support</span>
                 <h2 className="contact-title">Questions about TrustVault deployment?</h2>

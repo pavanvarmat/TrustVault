@@ -15,17 +15,49 @@
 
 /* Hero Section */
 .hero-section {
+  position: relative;
+  overflow: hidden;
   padding-top: var(--space-16);
   padding-bottom: var(--space-20);
   background-color: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
 }
 
+.hero-backdrop-grid {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(23, 37, 84, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 90%);
+  pointer-events: none;
+}
+
+.hero-ambient-glow {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(37, 99, 235, 0.09) 0%, transparent 70%);
+  pointer-events: none;
+}
+
 .hero-grid {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   align-items: center;
   gap: var(--space-12);
+}
+
+.hero-enter {
+  animation: tv-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-enter-delayed {
+  animation: tv-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
 }
 
 .hero-badge {
@@ -88,10 +120,36 @@
 }
 
 /* Hero Security Illustration Card */
+@keyframes tv-float-gentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes tv-scan-sweep {
+  0% {
+    background-position: -150% 0;
+  }
+  100% {
+    background-position: 250% 0;
+  }
+}
+
 .hero-illustration {
   overflow: hidden;
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
+  animation:
+    tv-fade-up 640ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both,
+    tv-float-gentle 7s ease-in-out 1s infinite;
+}
+
+.hero-illustration:hover {
+  animation-play-state: paused;
 }
 
 .illustration-topbar {
@@ -112,12 +170,33 @@
 }
 
 .illustration-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.25rem 0.625rem;
   border-radius: var(--radius-full);
   background-color: rgba(255, 255, 255, 0.14);
   color: var(--color-text-inverse);
+}
+
+.live-pulse-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #22c55e;
+  display: inline-block;
+}
+
+.live-pulse-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 2px solid #22c55e;
+  animation: tv-pulse-ring 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .illustration-schematic {
@@ -178,8 +257,20 @@
 
 .connector-line {
   flex: 1;
-  height: 1px;
+  height: 2px;
   background-color: var(--color-border-strong);
+  border-radius: var(--radius-full);
+}
+
+.connector-scan {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-border-strong) 0%,
+    var(--color-secondary) 50%,
+    var(--color-border-strong) 100%
+  );
+  background-size: 200% 100%;
+  animation: tv-scan-sweep 3.2s linear infinite;
 }
 
 .connector-label {
@@ -404,7 +495,71 @@
   color: var(--color-text-secondary);
 }
 
-/* Interactive Grid Blocks */
+/* Interactive Grid Blocks & Spotlight Hover Effects */
+.spotlight-card,
+.spotlight-card-dark {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(37, 99, 235, 0.08),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+.spotlight-card-dark::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(147, 197, 253, 0.14),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 250ms ease;
+  pointer-events: none;
+}
+
+.spotlight-card-dark:hover::before {
+  opacity: 1;
+}
+
+.feature-icon-wrap,
+.workflow-icon-wrap,
+.security-icon {
+  transition:
+    transform var(--transition-base),
+    background-color var(--transition-fast);
+}
+
+.feature-card:hover .feature-icon-wrap {
+  transform: scale(1.08);
+  background-color: #dbeafe;
+}
+
+.workflow-card:hover .workflow-icon-wrap {
+  transform: scale(1.1);
+}
+
+.security-card:hover .security-icon {
+  transform: scale(1.08);
+  background-color: rgba(37, 99, 235, 0.4);
+}
+
 .interactive-block {
   cursor: pointer;
   transition:
@@ -415,7 +570,7 @@
 }
 
 .interactive-block:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--color-secondary);
   box-shadow: var(--shadow-md);
 }
@@ -726,5 +881,15 @@
 
   .contact-card {
     padding: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-enter,
+  .hero-enter-delayed,
+  .hero-illustration,
+  .live-pulse-dot::after,
+  .connector-scan {
+    animation: none;
   }
 }
