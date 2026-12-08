@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+server/node_modules
+
+# Production build
+dist
+dist-ssr
+*.local
+
+# Environment files (never commit secrets or DB credentials)
+.env
+.env.local
+.env.*.local
+server/.env
+server/.env.*
+
+# Logs
+logs
+*.log
+npm-debug.log*
+
+# Coverage / test artifacts
+coverage
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
