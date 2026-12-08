@@ -1,76 +1,114 @@
 # TrustVault AI Engineering Log (`PROMPTS.md`)
 
-An honest, chronological record of prompts, AI outputs, flaws caught during review, and the fixes implemented while building TrustVault.
+An honest, chronological record of prompts, AI outputs, real issues identified during review, corrections applied, and tests actually executed while building TrustVault.
 
 ---
 
-## Entry 1 — 2026-12-07 — Landing Page, Auth Forms & Storage Hygiene
+## 1. Frontend Auth, Storage Hygiene & Honest Pending States (2026-12-07)
 - **Commit:** `01d682d` (`feat(frontend): add TrustVault landing page, auth pages, and Firebase Google Sign-In`)
-- **What I asked for:** Scaffold the TrustVault React + Vite frontend with a SaaS landing page, registration/login flows, and Axios session integration.
-- **What the AI produced:** Initial auth scaffolding concepts commonly default to storing JWTs in `localStorage`, plus generic "Forgot Password" and "Contact Us" forms that appear functional without a backend endpoint.
-- **What was wrong with it:**
-  1. Storing session tokens or JWTs in `localStorage` exposes credentials to any XSS vulnerability.
-  2. Rendering a functional-looking Contact or Password Reset form with no backend endpoint creates misleading non-functional UI.
-- **What I did instead:**
-  - Configured Axios (`src/services/api.js`) with `withCredentials: true` and CSRF token header forwarding so sessions live only in server-issued `HttpOnly` cookies.
-  - Restricted `localStorage` usage strictly to optional email pre-fill (`trustvault_remembered_email`), never storing passwords or session identifiers.
-  - Built `ForgotPasswordPage.jsx` and the Landing `#contact` block to explicitly indicate pending backend integration rather than simulating success.
+- **Task:** Scaffold the React + Vite frontend with a SaaS landing page, registration/login flows, and session-based Axios configuration.
+- **AI output:** Generated initial auth page structures and public landing sections (`Navbar.jsx`, `LandingPage.jsx`, `LoginPage.jsx`, `RegisterPage.jsx`, `api.js`). Standard AI auth templates frequently default to storing JWTs in `localStorage` and rendering functional-looking "Forgot Password" or "Contact" forms without a backend route.
+- **Issue identified:**
+  1. Storing session tokens or secrets in `localStorage` exposes accounts to XSS token theft.
+  2. Including a Password Reset or Contact form that shows a fake success message without a backend endpoint violates functional honesty.
+- **Correction:**
+  - Configured `src/services/api.js` with `withCredentials: true` and CSRF header forwarding so sessions reside exclusively in server-issued `HttpOnly` cookies.
+  - Restricted `localStorage` usage solely to optional email pre-fill (`trustvault_remembered_email`).
+  - Built `src/pages/Auth/ForgotPasswordPage.jsx` and the `#contact` card to explicitly state that those endpoints are pending backend integration.
+- **Testing:** `npm run build` compiled cleanly with zero errors; Vite dev server returned HTTP `200` on `/`, `/login`, `/register`, `/forgot-password`, `/privacy-policy`, and `/terms-of-service`.
 
 ---
 
-## Entry 2 — 2026-12-08 — Firebase Google Sign-In vs Server-Side Authorisation (Access Control)
-- **Commit:** `01d682d` → tightened in `2a9972e` & `aa9f5a4`
-- **What I asked for:** Add Sign-In with Google using the `trustvalut` Firebase Web SDK configuration while keeping server-side access control intact.
-- **What the AI produced:** An initial `AuthContext.jsx` implementation that fell back to trusting the client-side Firebase `user` object when the Express `/api/auth/google` endpoint was unavailable.
-- **What was wrong with it:** Client-only Firebase state cannot satisfy **G1–G4** on protected backend resources: the server cannot trust a client-supplied email or UID header, and without a server-issued session cookie, document and sharing endpoints cannot verify who is calling.
-- **What I did instead:**
-  - Implemented `POST /api/auth/google` (`server/src/routes/authRoutes.js`) to cryptographically verify the Firebase ID token signature, `aud` (`trustvalut`), and `iss` (`https://securetoken.google.com/trustvalut`) against Google's official x509 public keys (`server/src/services/firebaseVerify.js`) before issuing a real MongoDB-backed `HttpOnly` session cookie.
-  - Updated `AuthContext.jsx` (`aa9f5a4`) so Google Sign-In fails closed if a server session cannot be established.
+## 2. Google Sign-In vs Server-Side Authorisation (2026-12-08)
+- **Commits:** `01d682d` → tightened in `2a9972e` & `aa9f5a4`
+- **Task:** Integrate Sign-In with Google (`firebase/auth` for project `trustvalut`) while enforcing G1–G4 access control on the backend.
+- **AI output:** Initial `AuthContext.jsx` authenticated with `signInWithPopup` on the client and fell back to `mapFirebaseUser(firebaseUser)` whenever `/api/auth/google` was unreachable or unimplemented.
+- **Issue identified:** Client-only Firebase authentication cannot establish an `HttpOnly` server session cookie on the Express API. Allowing a fallback client-only login lets a user reach `/dashboard` without a backend session, causing subsequent document/sharing calls to fail or encouraging insecure trust of client headers.
+- **Correction:**
+  - Implemented `POST /api/auth/google` in `server/src/routes/authRoutes.js` and `server/src/services/firebaseVerify.js` to cryptographically verify Firebase ID tokens against Google's public x509 certificates (`aud: "trustvalut"`, `iss: "https://securetoken.google.com/trustvalut"`) and issue a MongoDB-backed `Session` + `HttpOnly` cookie.
+  - Updated `src/context/AuthContext.jsx` (`aa9f5a4`) so `loginWithGoogle()` fails closed if the backend session exchange fails.
+- **Testing:** `server/tests/security.test.js` (*"Auth: verifies Firebase Google ID token via /api/auth/google and enforces invalid token rejection"*) verified forged tokens return `401` and valid verified tokens issue a working `/api/auth/me` session (`200`).
 
 ---
 
-## Entry 3 — 2026-12-08 — Private File Storage, Streaming & Immediate Revocation (G1, G2, G3)
+## 3. Document Security (2026-12-08)
+- **Commits:** `2a9972e`, `2344fd5`
+- **Task:** Private uploads and server-side access control (**G1**, **G4**).
+- **AI output:** Implemented `POST /api/documents/upload`, `GET /api/documents/:id`, `GET /api/documents/:id/view`, `GET /api/documents/:id/download`, and `DELETE /api/documents/:id` in `server/src/routes/documentRoutes.js` backed by MongoDB GridFS (`vaultFiles` bucket) and `server/src/middleware/authorizeDocument.js`. Also recorded `ACCESS_DENIED` audit events with `documentId` and `documentName`.
+- **Issue identified:**
+  1. During initial design, typical file-upload patterns write to a local `uploads/` folder or expose signed URLs—both of which risk ephemeral disk loss on Render and direct URL access bypassing backend checks.
+  2. During our G1–G5 security review (`2344fd5`), we discovered an indirect information leak: when an unauthorized user probed an unshared document ID and received `403 Forbidden`, their own `GET /api/audit` and `GET /api/documents/dashboard` responses returned the `ACCESS_DENIED` entry containing the target document's real `documentName` and `documentId`.
+  3. Cross-origin deployments (Vercel frontend + Render backend) isolate `document.cookie`, preventing Axios from reading `XSRF-TOKEN` to send `X-XSRF-TOKEN`.
+- **Correction:**
+  - Stored files privately in MongoDB **GridFS**, marked `gridFsFileId` as `select: false` in `server/src/models/Document.js`, sanitized filenames via `server/src/utils/sanitize.js`, and enforced `authorizeDocument()` and `requireDocumentOwner()` on every route.
+  - Masked `documentName` (`'[Restricted Document]'`) and `documentId` (`null`) on `ACCESS_DENIED` entries in `server/src/routes/auditRoutes.js` and `server/src/routes/documentRoutes.js` whenever the caller is neither an `ADMIN` nor the document owner.
+  - Returned the session-bound `csrfToken` in `/api/auth/login`, `/api/auth/google`, and `/api/auth/me` JSON payloads and cached it in JS memory (`setCsrfToken` in `src/services/api.js`) for Axios mutation headers.
+- **Testing:**
+  - `npm --prefix server test` (`server/tests/security.test.js`): Passed (`7/7` tests). Confirmed unauthenticated (`401`) and unauthorized (`403`) access is blocked across metadata, `/view`, `/download`, and `/audit`; confirmed path-traversal filenames (`../../etc/passwd.txt`) sanitize to `passwd.txt`; confirmed `bobAgent` receives `[Restricted Document]` and `documentId: null` in both `/api/audit` and `/api/documents/dashboard`.
+  - Live MongoDB Atlas E2E check against `http://localhost:5000`: Confirmed real GridFS upload (`201`) and `403` refusal on unshared `/view`.
+
+---
+
+## 4. Sharing and Revocation (2026-12-08)
 - **Commit:** `2a9972e` (`feat(server): implement Express + MongoDB GridFS backend and G1-G5 security tests`)
-- **What I asked for:** Build document upload, viewing, downloading, and sharing with immediate revocation on Express + MongoDB.
-- **What the AI produced:** Standard file-upload examples often write files to a local `uploads/` folder, serve them via `express.static('/uploads')`, or issue pre-signed storage URLs with expiration windows.
-- **What was wrong with it:**
-  1. Static `/uploads` routes or pre-signed storage URLs bypass per-request server authorisation (**G1**) and remain accessible after the owner revokes access (**G2**).
-  2. Local disk storage on free cloud hosts (such as Render) is wiped on container restart or redeploy.
-- **What I did instead:**
-  - Stored uploaded binaries privately in **MongoDB GridFS** (`vaultFiles` bucket) and excluded `gridFsFileId` from all document DTOs (`Document.js`, `select: false`).
-  - Enforced `authorizeDocument('VIEW')` and `authorizeDocument('DOWNLOAD')` (`server/src/middleware/authorizeDocument.js`) on every metadata, `/view`, and `/download` request, checking live `Share.status === 'ACTIVE'` in MongoDB and sending `Cache-Control: no-store, no-cache, must-revalidate, private`.
-  - Proved immediate revocation and `VIEW`-vs-`DOWNLOAD` enforcement in `server/tests/security.test.js`.
+- **Task:** Implement `VIEW` and `DOWNLOAD` permissions and immediate revocation (**G2**, **G3**, **G4**).
+- **AI output:** Created `Share` model (`server/src/models/Share.js`) with `{ documentId, recipientId, permission: 'VIEW' | 'DOWNLOAD', status: 'ACTIVE' | 'REVOKED' }` and share/revoke endpoints in `server/src/routes/documentRoutes.js`.
+- **Issue identified:**
+  1. Hiding the Download button in `DocumentTable.jsx` or `DocumentDetailsPage.jsx` does not stop a `VIEW`-only user from calling `GET /api/documents/:id/download` directly.
+  2. Browser or intermediary caching on `/view` or `/download` responses can keep a file accessible briefly after revocation.
+  3. A recipient or attacker naming a valid `shareId` under a different `documentId` (`DELETE /api/documents/:otherDocId/shares/:shareId`) could cause cross-document share tampering if `shareId` were queried alone.
+- **Correction:**
+  - Enforced `authorizeDocument('DOWNLOAD')` on `/download` so `VIEW` recipients always receive `403 Forbidden` on the server regardless of UI state.
+  - Added `Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate, private`, `Pragma: no-cache`, and `Expires: 0` headers on both `/view` and `/download` streams.
+  - Scoped share revocation (`DELETE /api/documents/:id/shares/:shareId`) by `{ _id: shareId, documentId: req.document._id }` inside `requireDocumentOwner`, ensuring only the document's owner (or admin) can share, list shares, revoke, or delete.
+- **Testing:**
+  - `server/tests/security.test.js` (*G3* and *G2* and *G4*): Verified `VIEW` share gets `200` on `/view` (with `Cache-Control: no-store`) and `403` on `/download`; verified revoking an active `DOWNLOAD` share immediately makes `/api/documents/:id`, `/view`, and `/download` return `403` and removes the file from `/api/documents/shared`; verified non-owner `bobAgent` receives `403` on `POST /share`, `GET /shares`, `DELETE /shares/:shareId`, and `DELETE /documents/:id`.
+  - Live MongoDB Atlas E2E check confirmed `VIEW=200`, `DOWNLOAD=403`, and post-revoke `/view=403`.
 
 ---
 
-## Entry 4 — 2026-12-08 — Tamper-Evident Audit Trail & Concurrent Writes (G5)
-- **Commit:** `2a9972e` (`feat(server): implement Express + MongoDB GridFS backend and G1-G5 security tests`)
-- **What I asked for:** Implement an append-only, tamper-evident audit log covering `REGISTER`, `LOGIN`, `LOGOUT`, `UPLOAD`, `SHARE`, `REVOKE`, `VIEW`, `DOWNLOAD`, `DELETE`, and `ACCESS_DENIED`.
-- **What the AI produced:** A naive `AuditLog.create(...)` helper reading the latest record concurrently without locking, alongside standard Mongoose CRUD patterns.
-- **What was wrong with it:**
-  1. Concurrent requests reading the latest `sequence` simultaneously trigger duplicate sequence collisions and break the `prevHash` → `entryHash` chain.
-  2. Standard Mongoose schemas allow `updateOne` / `deleteMany` calls unless explicitly blocked.
-- **What I did instead:**
-  - Serialized audit writes through an in-process async mutex queue (`recordAuditEvent` in `server/src/services/auditService.js`) and added Mongoose `pre` hooks on `AuditLog` (`server/src/models/AuditLog.js`) blocking all update and delete operations.
-  - Added `verifyAuditChain()` to recompute every SHA-256 hash on read and proved in `server/tests/security.test.js` that direct raw-collection tampering is detected immediately (`chainIntegrity.valid === false`).
+## 5. Audit Trail (2026-12-08)
+- **Commits:** `2a9972e`, `2344fd5`
+- **Task:** Implement append-only, hash-chained audit records (**G5**).
+- **AI output:** Built `AuditLog` (`server/src/models/AuditLog.js`), `recordAuditEvent` / `verifyAuditChain` (`server/src/services/auditService.js`), and read-only `GET /api/audit` (`server/src/routes/auditRoutes.js`).
+- **Issue identified:**
+  1. Concurrent requests computing `sequence = latest.sequence + 1` and `prevHash = latest.entryHash` at the same time collide on the unique `sequence` index and break the SHA-256 hash chain.
+  2. Standard Mongoose models allow `.updateOne()` / `.deleteOne()` calls if invoked anywhere in code.
+  3. Without verification on read, silent out-of-band DB edits would go unnoticed.
+- **Correction:**
+  - Serialized all audit writes through an async promise queue (`writeQueue` in `server/src/services/auditService.js`) so each entry atomically chains `prevHash` → `entryHash = SHA-256(...)` in strict `sequence` order.
+  - Registered Mongoose `pre` hooks on `AuditLog` blocking `updateOne`, `updateMany`, `findOneAndUpdate`, `replaceOne`, `deleteOne`, `deleteMany`, `findOneAndDelete`, and `findOneAndRemove`; exposed zero `PUT`/`PATCH`/`DELETE` routes.
+  - Implemented `verifyAuditChain()` to recompute every entry's SHA-256 hash on read and return `chainIntegrity: { valid, checkedCount, brokenAtSequence }` plus per-row `integrityVerified` flags.
+- **Testing:**
+  - `server/tests/security.test.js` (*G5*): Verified `REGISTER`, `LOGIN`, `UPLOAD`, `SHARE`, `VIEW`, `DOWNLOAD`, and `REVOKE` all write verified entries (`chainIntegrity.valid === true`); verified HTTP `DELETE`/`PATCH` return `404`; verified Mongoose `AuditLog.updateOne` and `AuditLog.deleteOne` reject with `/append-only/i`; verified raw MongoDB tampering (`collection('auditlogs').updateOne({ sequence: 2 }, ...)`) triggers `chainIntegrity.valid === false` and `brokenAtSequence === 2`.
+  - Live MongoDB Atlas E2E check verified `chainIntegrity.valid === true` across 11 entries.
 
 ---
 
-## Entry 5 — 2026-12-08 — Cross-Origin CSRF Token Delivery & UI Permission Hygiene
-- **Commit:** `aa9f5a4` (`feat(frontend): add Dashboard, Documents, Sharing, Audit History, Profile, and Admin modules`)
-- **What I asked for:** Connect the React frontend (`Vercel`) to the Express backend (`Render`) with CSRF protection on mutations (`POST`, `DELETE`, `PATCH`).
-- **What the AI produced:** Axios `xsrfCookieName: 'XSRF-TOKEN'` configuration relying solely on `document.cookie` to forward `X-XSRF-TOKEN`.
-- **What was wrong with it:** When the frontend and backend are deployed on separate origins (e.g., `vercel.app` and `onrender.com`), the browser isolates `document.cookie` by origin, so Axios cannot read a backend cookie to copy it into `X-XSRF-TOKEN`—causing legitimate uploads, shares, and revocations to fail with `403`.
-- **What I did instead:**
-  - Returned the session-bound `csrfToken` in `/api/auth/login`, `/api/auth/google`, and `/api/auth/me` JSON payloads and cached it strictly in JS memory (`setCsrfToken` in `src/services/api.js`, never `localStorage`) so the Axios request interceptor always attaches `X-XSRF-TOKEN` across both local and cross-origin deployments.
+## 6. Developer Reflection
 
----
+- **What I learned during development:**
+  - UI permission hiding (`canDownload`, owner-only buttons) is purely UX—every guarantee (**G1–G5**) depends entirely on server middleware resolving identity from the server session and validating live database state on every request.
+  - File storage security is broken if files ever sit at a static URL or long-lived signed link; streaming private GridFS blobs through an authenticated, `no-store` Express route makes immediate revocation deterministic.
+  - Cross-origin deployment (Vercel + Render) introduces real cookie and CSRF subtleties (`SameSite=None; Secure`, `trust proxy`, and in-memory CSRF token delivery) that do not appear on `localhost`.
 
-## Entry 6 — 2026-12-08 — Preventing Document Name Metadata Leaks in Denied Audit Entries (G1 & G5)
-- **Commit:** *(security audit hardening commit)*
-- **What I asked for:** Audit all backend routes against G1–G5 to ensure an unauthorized user cannot learn anything about unshared documents by probing document IDs.
-- **What the AI produced:** `authorizeDocument` recorded `ACCESS_DENIED` audit entries with `documentId` and `documentName`, and both `GET /api/audit` and `GET /api/documents/dashboard` returned all events where `actorId === req.user._id` verbatim.
-- **What was wrong with it:** If an attacker guesses a valid document ID, receives `403 Forbidden`, and then queries their own `GET /api/audit` or `GET /api/documents/dashboard`, the returned `ACCESS_DENIED` entry leaked the secret document's `documentName` and `documentId`.
-- **What I did instead:**
-  - Masked `documentName` (`'[Restricted Document]'`) and `documentId` (`null`) on `ACCESS_DENIED` entries whenever the caller is neither an `ADMIN` nor the document's owner (`server/src/routes/auditRoutes.js` and `server/src/routes/documentRoutes.js`), while preserving full metadata for the document owner and admin.
-  - Added regression assertions in `server/tests/security.test.js` proving an intruder's audit log and dashboard never disclose the target filename.
+- **Which AI-generated suggestions I changed:**
+  - Removed client-side Firebase fallback authentication in `AuthContext.jsx` so every session must be verified by the Express backend.
+  - Replaced standard `document.cookie`-only CSRF reliance with server-returned in-memory CSRF tokens so mutations work across separate frontend/backend origins.
+  - Replaced static placeholder Contact/Forgot Password forms with honest pending-integration notices.
+  - Upgraded mobile tables (`DocumentTable.jsx`) to render stacked `DocumentCard` layouts below `768px` instead of relying only on horizontal scroll.
+
+- **Which security decisions I made myself:**
+  - Chose MongoDB GridFS private streaming over local disk or public/signed storage URLs so **G1** and **G2** hold without ephemeral disk loss.
+  - Chose MongoDB-backed `Session` records with explicit `revokedAt` timestamps instead of stateless JWTs alone so `POST /api/auth/logout` and password changes revoke sessions immediately.
+  - Chose SHA-256 hash chaining with serialized writes and Mongoose mutation hooks for **G5**.
+
+- **Which vulnerabilities I discovered:**
+  - `ACCESS_DENIED` audit entries initially exposed the target document's real `documentName` and `documentId` back to the denied probe caller via `GET /api/audit` and `GET /api/documents/dashboard`; fixed in commit `2344fd5` by masking restricted document metadata for non-owners/non-admins.
+  - `npm install` flagged `multer@1.4.5-lts.2` deprecation warnings (recorded as a known maintenance item to upgrade to `multer@2.x`).
+
+- **How I verified the final implementation:**
+  - Executed `npm run build` for the Vite production bundle (`0` errors).
+  - Executed `npm --prefix server test` (`node --test tests/*.test.js` using `supertest` and `mongodb-memory-server`): **7/7** security tests passed (`0` failed, `0` skipped).
+  - Executed a live end-to-end HTTP script against `http://localhost:5000` connected to MongoDB Atlas (`cluster0.h7bbya8.mongodb.net`), confirming health, registration, login/CSRF, GridFS upload, **G1**, **G2**, **G3**, **G5** hash-chain verification, document deletion, and logout.
+  - Verified all 15 SPA routes return HTTP `200` on `http://localhost:5173`. *(Note: Automated Chrome DevTools browser validation could not connect because Chrome remote debugging was not active on the machine, so interactive UI testing is performed manually in the browser.)*
