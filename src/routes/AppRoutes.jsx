@@ -5,17 +5,25 @@ import RegisterPage from '../pages/Auth/RegisterPage';
 import ForgotPasswordPage from '../pages/Auth/ForgotPasswordPage';
 import PrivacyPolicyPage from '../pages/Legal/PrivacyPolicyPage';
 import TermsOfServicePage from '../pages/Legal/TermsOfServicePage';
-import DashboardShellPlaceholder from '../pages/Dashboard/DashboardShellPlaceholder';
+import DashboardPage from '../pages/Dashboard/DashboardPage';
+import MyDocumentsPage from '../pages/Documents/MyDocumentsPage';
+import SharedWithMePage from '../pages/Documents/SharedWithMePage';
+import UploadDocumentPage from '../pages/Documents/UploadDocumentPage';
+import DocumentDetailsPage from '../pages/Documents/DocumentDetailsPage';
+import ShareManagementPage from '../pages/Sharing/ShareManagementPage';
+import AuditHistoryPage from '../pages/Audit/AuditHistoryPage';
+import ProfilePage from '../pages/Profile/ProfilePage';
+import SettingsPage from '../pages/Profile/SettingsPage';
+import AdminDashboardPage from '../pages/Admin/AdminDashboardPage';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 
 /**
  * Central application routing configuration.
- * Public routes: /, /login, /register, /forgot-password, /privacy-policy, /terms-of-service
- * Protected routes: /dashboard (requires verified backend session)
  */
 function AppRoutes() {
   return (
     <Routes>
+      {/* Public Routes */}
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -23,11 +31,92 @@ function AppRoutes() {
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/terms-of-service" element={<TermsOfServicePage />} />
 
+      {/* Authenticated Workspace Routes */}
       <Route
         path="/dashboard"
         element={
           <ProtectedRoute>
-            <DashboardShellPlaceholder />
+            <DashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/documents"
+        element={
+          <ProtectedRoute>
+            <MyDocumentsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/shared"
+        element={
+          <ProtectedRoute>
+            <SharedWithMePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/upload"
+        element={
+          <ProtectedRoute>
+            <UploadDocumentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/documents/:id"
+        element={
+          <ProtectedRoute>
+            <DocumentDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/documents/:id/share"
+        element={
+          <ProtectedRoute>
+            <ShareManagementPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/sharing"
+        element={
+          <ProtectedRoute>
+            <ShareManagementPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/audit"
+        element={
+          <ProtectedRoute>
+            <AuditHistoryPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <ProtectedRoute>
+            <SettingsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute>
+            <AdminDashboardPage />
           </ProtectedRoute>
         }
       />

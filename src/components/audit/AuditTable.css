@@ -1,0 +1,76 @@
+/* ==========================================================================
+   Audit Table Styles
+   ========================================================================== */
+
+.audit-action-badge {
+  display: inline-block;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.725rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.audit-action-blue {
+  background-color: var(--color-primary-light);
+  color: var(--color-secondary);
+  border: 1px solid #bfdbfe;
+}
+
+.audit-action-green {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
+}
+
+.audit-action-red {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+}
+
+.audit-action-neutral {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.audit-doc-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.audit-doc-name {
+  font-weight: 500;
+  color: var(--color-text-main);
+}
+
+.audit-target-meta {
+  font-size: 0.78125rem;
+  color: var(--color-text-secondary);
+}
+
+.audit-event-id {
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+  color: var(--color-text-secondary);
+}
+
+.audit-integrity-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.audit-integrity-bad {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--color-danger);
+}

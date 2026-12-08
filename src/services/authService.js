@@ -73,6 +73,27 @@ const authService = {
     const response = await api.get('/api/auth/me');
     return response.data;
   },
+
+  /**
+   * Update authenticated user's profile display name.
+   * PATCH /api/auth/profile
+   */
+  async updateProfile({ fullName }) {
+    const response = await api.patch('/api/auth/profile', { fullName });
+    return response.data;
+  },
+
+  /**
+   * Change password for local email/password accounts.
+   * POST /api/auth/change-password
+   */
+  async changePassword({ currentPassword, newPassword }) {
+    const response = await api.post('/api/auth/change-password', {
+      currentPassword,
+      newPassword,
+    });
+    return response.data;
+  },
 };
 
 export default authService;

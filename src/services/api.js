@@ -4,6 +4,7 @@ const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
 
 let onUnauthorizedCallback = null;
+let inMemoryCsrfToken = '';
 
 /**
  * Register a callback invoked when a protected API request receives HTTP 401.
@@ -13,13 +14,24 @@ export function setUnauthorizedHandler(handler) {
 }
 
 /**
+ * Store CSRF token in memory (never localStorage) for cross-origin API calls.
+ */
+export function setCsrfToken(token) {
+  inMemoryCsrfToken = token || '';
+}
+
+export function getApiBaseUrl() {
+  return API_BASE_URL;
+}
+
+/**
  * Central Axios instance configured for session-based authentication
  * using HttpOnly cookies and CSRF token header forwarding.
  */
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
-  timeout: 15000,
+  timeout: 20000,
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: {
@@ -27,19 +39,41 @@ const api = axios.create({
   },
 });
 
+api.interceptors.request.use((config) => {
+  const method = (config.method || 'get').toUpperCase();
+  if (
+    inMemoryCsrfToken &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) &&
+    !config.headers['X-XSRF-TOKEN']
+  ) {
+    config.headers['X-XSRF-TOKEN'] = inMemoryCsrfToken;
+  }
+  return config;
+});
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data?.csrfToken) {
+      setCsrfToken(response.data.csrfToken);
+    }
+    return response;
+  },
   (error) => {
     const status = error.response?.status;
     const requestUrl = error.config?.url || '';
 
-    // Avoid triggering session-expired redirect during initial /me check or login attempts
     const isAuthCheck =
       requestUrl.includes('/api/auth/me') ||
       requestUrl.includes('/api/auth/login') ||
-      requestUrl.includes('/api/auth/register');
+      requestUrl.includes('/api/auth/register') ||
+      requestUrl.includes('/api/auth/google');
 
-    if (status === 401 && !isAuthCheck && typeof onUnauthorizedCallback === 'function') {
+    if (
+      status === 401 &&
+      !isAuthCheck &&
+      typeof onUnauthorizedCallback === 'function'
+    ) {
+      setCsrfToken('');
       onUnauthorizedCallback();
     }
 
@@ -50,7 +84,10 @@ api.interceptors.response.use(
 /**
  * Normalize Axios / backend error payloads into a user-friendly string.
  */
-export function extractErrorMessage(error, fallback = 'An unexpected error occurred.') {
+export function extractErrorMessage(
+  error,
+  fallback = 'An unexpected error occurred.'
+) {
   if (!error) return fallback;
 
   if (!error.response) {
