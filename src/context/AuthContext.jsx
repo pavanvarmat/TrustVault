@@ -8,6 +8,7 @@ import {
 import { signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '../services/firebase';
 import authService from '../services/authService';
+import { useToast } from './ToastContext';
 import {
   setUnauthorizedHandler,
   setCsrfToken,
@@ -43,6 +44,7 @@ function formatFirebaseAuthError(error) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const toast = useToast();
 
   const refreshUser = useCallback(async () => {
     setIsLoading(true);
@@ -69,9 +71,10 @@ export function AuthProvider({ children }) {
     setUnauthorizedHandler(() => {
       setCsrfToken('');
       setUser(null);
+      toast.error('Your session expired or was rejected. Please sign in again.');
     });
     return () => setUnauthorizedHandler(null);
-  }, []);
+  }, [toast]);
 
   const login = useCallback(
     async (credentials) => {

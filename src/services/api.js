@@ -1,7 +1,12 @@
 import axios from 'axios';
 
+const rawApiBase = import.meta.env.VITE_API_BASE_URL;
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000';
+  rawApiBase !== undefined && rawApiBase.trim() !== ''
+    ? rawApiBase.trim()
+    : import.meta.env.PROD
+      ? ''
+      : 'http://localhost:5000';
 
 let onUnauthorizedCallback = null;
 let inMemoryCsrfToken = '';
@@ -31,7 +36,7 @@ export function getApiBaseUrl() {
 const api = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
-  timeout: 20000,
+  timeout: 60000,
   xsrfCookieName: 'XSRF-TOKEN',
   xsrfHeaderName: 'X-XSRF-TOKEN',
   headers: {
