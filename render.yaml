@@ -2,14 +2,14 @@ services:
   - type: web
     name: trustvault-api
     runtime: node
+    plan: free
     rootDir: server
     buildCommand: npm install
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 5000
       - key: FIREBASE_PROJECT_ID
         value: trustvalut
       - key: MONGODB_URI
