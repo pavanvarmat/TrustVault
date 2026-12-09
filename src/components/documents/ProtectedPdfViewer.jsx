@@ -46,40 +46,81 @@ function ProtectedPdfViewer({
   viewerLabel = 'VIEW ONLY',
 }) {
   const containerRef = useRef(null);
+  const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
   const [scale, setScale] = useState(1.15);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  // Load PDF document once per blob
   useEffect(() => {
     if (!blob) return undefined;
 
     let cancelled = false;
-    let pdfDocument = null;
+    let loadingTask = null;
+
+    async function loadDocument() {
+      setLoading(true);
+      setError('');
+      setPdfDoc(null);
+
+      try {
+        const buffer = await blob.arrayBuffer();
+        loadingTask = pdfjsLib.getDocument({
+          data: new Uint8Array(buffer),
+          wasmUrl: '/pdfjs-wasm/',
+        });
+        const loaded = await loadingTask.promise;
+
+        if (cancelled) {
+          if (typeof loadingTask?.destroy === 'function') {
+            loadingTask.destroy().catch(() => {});
+          }
+          return;
+        }
+
+        setNumPages(loaded.numPages);
+        setPdfDoc(loaded);
+      } catch (err) {
+        if (!cancelled && err?.name !== 'RenderingCancelledException') {
+          setError('Unable to load PDF preview cleanly.');
+          setLoading(false);
+        }
+      }
+    }
+
+    loadDocument();
+
+    return () => {
+      cancelled = true;
+      if (loadingTask && typeof loadingTask.destroy === 'function') {
+        loadingTask.destroy().catch(() => {});
+      }
+    };
+  }, [blob]);
+
+  // Render pages whenever loaded PDF or zoom scale changes
+  useEffect(() => {
+    if (!pdfDoc) return undefined;
+
+    let cancelled = false;
     const renderTasks = [];
 
-    async function renderPdf() {
+    async function renderPages() {
       setLoading(true);
       setError('');
 
       try {
-        const buffer = await blob.arrayBuffer();
-        const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
-        pdfDocument = await loadingTask.promise;
-
-        if (cancelled) return;
-        setNumPages(pdfDocument.numPages);
-
         const host = containerRef.current;
         if (!host) return;
         host.innerHTML = '';
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-        for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
+        for (let pageNumber = 1; pageNumber <= pdfDoc.numPages; pageNumber += 1) {
           if (cancelled) break;
 
-          const page = await pdfDocument.getPage(pageNumber);
+          const page = await pdfDoc.getPage(pageNumber);
           const viewport = page.getViewport({ scale });
 
           const pageWrapper = document.createElement('div');
@@ -126,22 +167,21 @@ function ProtectedPdfViewer({
       }
     }
 
-    renderPdf();
+    renderPages();
 
     return () => {
       cancelled = true;
       for (const task of renderTasks) {
-        try {
-          task.cancel();
-        } catch {
-          // Ignore cancellation errors
+        if (task && typeof task.cancel === 'function') {
+          try {
+            task.cancel();
+          } catch {
+            // Ignore cancellation errors
+          }
         }
       }
-      if (pdfDocument) {
-        pdfDocument.destroy().catch(() => {});
-      }
     };
-  }, [blob, scale, showWatermark, viewerLabel]);
+  }, [pdfDoc, scale, showWatermark, viewerLabel]);
 
   return (
     <div
