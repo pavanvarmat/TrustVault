@@ -97,11 +97,9 @@ function DocumentDetailsPage() {
           error: '',
         });
       } else if (mime.startsWith('image/')) {
-        const canExport =
-          documentMeta.isOwner || documentMeta.permission === 'DOWNLOAD';
         setPreviewState({
           loading: false,
-          url: canExport ? URL.createObjectURL(blob) : '',
+          url: '',
           blob,
           textContent: '',
           mimeType: mime,
@@ -284,9 +282,8 @@ function DocumentDetailsPage() {
             <section
               className={`doc-viewer-card card${!canDownload ? ' is-view-only' : ''}`}
               aria-label="Document preview"
-              onContextMenu={(e) => {
-                if (!canDownload) e.preventDefault();
-              }}
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
               onCopy={(e) => {
                 if (!canDownload) e.preventDefault();
               }}
@@ -300,7 +297,7 @@ function DocumentDetailsPage() {
                   <Lock size={13} aria-hidden="true" />
                   <span>
                     {canDownload
-                      ? 'No-cache stream'
+                      ? 'No-cache stream • Right-click disabled'
                       : 'VIEW-ONLY • Save & right-click disabled'}
                   </span>
                 </span>
@@ -328,18 +325,14 @@ function DocumentDetailsPage() {
                   }
                   className="doc-viewer-frame"
                 />
-              ) : previewState.mimeType.startsWith('image/') &&
-                (previewState.blob || previewState.url) ? (
+              ) : previewState.mimeType.startsWith('image/') && previewState.blob ? (
                 <div className="doc-viewer-image-wrap">
-                  {canDownload ? (
-                    <img src={previewState.url} alt={doc.name} />
-                  ) : (
-                    <ProtectedImageViewer
-                      blob={previewState.blob}
-                      viewerLabel={user?.email || 'AUTHORIZED VIEWER'}
-                      alt={doc.name}
-                    />
-                  )}
+                  <ProtectedImageViewer
+                    blob={previewState.blob}
+                    showWatermark={!canDownload}
+                    viewerLabel={user?.email || 'AUTHORIZED VIEWER'}
+                    alt={doc.name}
+                  />
                 </div>
               ) : (
                 <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--color-text-secondary)' }}>

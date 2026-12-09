@@ -5,7 +5,12 @@ import { useEffect, useRef } from 'react';
  * and an overlying interaction guard so VIEW-only recipients cannot right-click
  * "Save image as..." or drag-save the raw image element.
  */
-function ProtectedImageViewer({ blob, viewerLabel = 'VIEW ONLY', alt = 'Protected document' }) {
+function ProtectedImageViewer({
+  blob,
+  viewerLabel = 'VIEW ONLY',
+  showWatermark = true,
+  alt = 'Protected document',
+}) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -29,30 +34,32 @@ function ProtectedImageViewer({ blob, viewerLabel = 'VIEW ONLY', alt = 'Protecte
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      // Draw subtle diagonal viewer watermark across the rendered canvas
-      const fontSize = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) / 26));
-      ctx.save();
-      ctx.font = `600 ${fontSize}px Inter, sans-serif`;
-      ctx.fillStyle = 'rgba(23, 37, 84, 0.22)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      // Draw subtle diagonal viewer watermark for VIEW-only previews
+      if (showWatermark) {
+        const fontSize = Math.max(14, Math.round(Math.min(canvas.width, canvas.height) / 26));
+        ctx.save();
+        ctx.font = `600 ${fontSize}px Inter, sans-serif`;
+        ctx.fillStyle = 'rgba(23, 37, 84, 0.22)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
 
-      const text = `TRUSTVAULT VIEW ONLY • ${viewerLabel}`;
-      const stepX = Math.max(260, fontSize * 18);
-      const stepY = Math.max(140, fontSize * 7);
+        const text = `TRUSTVAULT VIEW ONLY • ${viewerLabel}`;
+        const stepX = Math.max(260, fontSize * 18);
+        const stepY = Math.max(140, fontSize * 7);
 
-      ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate((-24 * Math.PI) / 180);
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate((-24 * Math.PI) / 180);
 
-      for (let y = -canvas.height; y <= canvas.height; y += stepY) {
-        for (let x = -canvas.width; x <= canvas.width; x += stepX) {
-          ctx.strokeText(text, x, y);
-          ctx.fillText(text, x, y);
+        for (let y = -canvas.height; y <= canvas.height; y += stepY) {
+          for (let x = -canvas.width; x <= canvas.width; x += stepX) {
+            ctx.strokeText(text, x, y);
+            ctx.fillText(text, x, y);
+          }
         }
+        ctx.restore();
       }
-      ctx.restore();
 
       URL.revokeObjectURL(objectUrl);
     };
@@ -67,7 +74,7 @@ function ProtectedImageViewer({ blob, viewerLabel = 'VIEW ONLY', alt = 'Protecte
       cancelled = true;
       URL.revokeObjectURL(objectUrl);
     };
-  }, [blob, viewerLabel]);
+  }, [blob, viewerLabel, showWatermark]);
 
   return (
     <div
