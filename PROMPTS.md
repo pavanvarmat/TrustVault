@@ -5,7 +5,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 1. Frontend Auth, Storage Hygiene & Honest Pending States (2026-12-07)
-- **Commit:** `01d682d` (`feat(frontend): add TrustVault landing page, auth pages, and Firebase Google Sign-In`)
+- **Commit:** [`01d682d`](https://github.com/pavanvarmat/TrustVault/commit/01d682d) (`feat(frontend): add TrustVault landing page, auth pages, and Firebase Google Sign-In`)
 - **Task:** Scaffold the React + Vite frontend with a SaaS landing page, registration/login flows, and session-based Axios configuration.
 - **AI output:** Generated initial auth page structures and public landing sections (`Navbar.jsx`, `LandingPage.jsx`, `LoginPage.jsx`, `RegisterPage.jsx`, `api.js`). Standard AI auth templates frequently default to storing JWTs in `localStorage` and rendering functional-looking "Forgot Password" or "Contact" forms without a backend route.
 - **Issue identified:**
@@ -20,7 +20,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 2. Google Sign-In vs Server-Side Authorisation (2026-12-08)
-- **Commits:** `01d682d` → tightened in `2a9972e` & `aa9f5a4`
+- **Commits:** [`01d682d`](https://github.com/pavanvarmat/TrustVault/commit/01d682d) → tightened in [`2a9972e`](https://github.com/pavanvarmat/TrustVault/commit/2a9972e) & [`aa9f5a4`](https://github.com/pavanvarmat/TrustVault/commit/aa9f5a4)
 - **Task:** Integrate Sign-In with Google (`firebase/auth` for project `trustvalut`) while enforcing G1–G4 access control on the backend.
 - **AI output:** Initial `AuthContext.jsx` authenticated with `signInWithPopup` on the client and fell back to `mapFirebaseUser(firebaseUser)` whenever `/api/auth/google` was unreachable or unimplemented.
 - **Issue identified:** Client-only Firebase authentication cannot establish an `HttpOnly` server session cookie on the Express API. Allowing a fallback client-only login lets a user reach `/dashboard` without a backend session, causing subsequent document/sharing calls to fail or encouraging insecure trust of client headers.
@@ -32,7 +32,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 3. Document Security (2026-12-08)
-- **Commits:** `2a9972e`, `2344fd5`
+- **Commits:** [`2a9972e`](https://github.com/pavanvarmat/TrustVault/commit/2a9972e), [`2344fd5`](https://github.com/pavanvarmat/TrustVault/commit/2344fd5)
 - **Task:** Private uploads and server-side access control (**G1**, **G4**).
 - **AI output:** Implemented `POST /api/documents/upload`, `GET /api/documents/:id`, `GET /api/documents/:id/view`, `GET /api/documents/:id/download`, and `DELETE /api/documents/:id` in `server/src/routes/documentRoutes.js` backed by MongoDB GridFS (`vaultFiles` bucket) and `server/src/middleware/authorizeDocument.js`. Also recorded `ACCESS_DENIED` audit events with `documentId` and `documentName`.
 - **Issue identified:**
@@ -50,7 +50,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 4. Sharing and Revocation (2026-12-08)
-- **Commit:** `2a9972e` (`feat(server): implement Express + MongoDB GridFS backend and G1-G5 security tests`)
+- **Commit:** [`2a9972e`](https://github.com/pavanvarmat/TrustVault/commit/2a9972e) (`feat(server): implement Express + MongoDB GridFS backend and G1-G5 security tests`)
 - **Task:** Implement `VIEW` and `DOWNLOAD` permissions and immediate revocation (**G2**, **G3**, **G4**).
 - **AI output:** Created `Share` model (`server/src/models/Share.js`) with `{ documentId, recipientId, permission: 'VIEW' | 'DOWNLOAD', status: 'ACTIVE' | 'REVOKED' }` and share/revoke endpoints in `server/src/routes/documentRoutes.js`.
 - **Issue identified:**
@@ -68,7 +68,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 5. Audit Trail (2026-12-08)
-- **Commits:** `2a9972e`, `2344fd5`
+- **Commits:** [`2a9972e`](https://github.com/pavanvarmat/TrustVault/commit/2a9972e), [`2344fd5`](https://github.com/pavanvarmat/TrustVault/commit/2344fd5)
 - **Task:** Implement append-only, hash-chained audit records (**G5**).
 - **AI output:** Built `AuditLog` (`server/src/models/AuditLog.js`), `recordAuditEvent` / `verifyAuditChain` (`server/src/services/auditService.js`), and read-only `GET /api/audit` (`server/src/routes/auditRoutes.js`).
 - **Issue identified:**
@@ -85,7 +85,18 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 
 ---
 
-## 6. Developer Reflection
+## 6. Same-Origin Cookie Proxy & Production Deployment Hardening (2026-12-09)
+- **Commit:** [`eb4bc34`](https://github.com/pavanvarmat/TrustVault/commit/eb4bc34) (`fix(auth): proxy /api via Vercel for first-party cookies and set COOP allow-popups`)
+- **Task:** Deploy the React frontend on Vercel (`https://trustvault-src.vercel.app`) talking to the Express backend on Render (`https://trustvault-api-jqq0.onrender.com`).
+- **AI output:** Configured `VITE_API_BASE_URL=https://trustvault-api-jqq0.onrender.com` directly on Vercel with `SameSite=None; Secure` cookies on Render.
+- **Issue identified:** Because `vercel.app` and `onrender.com` are different sites, Chrome blocked third-party cookies (`sec-fetch-storage-access: none`), so `GET /api/documents/dashboard` immediately after `POST /api/auth/login` was sent without the `trustvault_sid` cookie (`401`) and bounced users back to `/login`. Additionally, strict COOP blocked Firebase's popup `window.closed` check.
+- **Correction:**
+  - Added a `/api/:path*` → `https://trustvault-api-jqq0.onrender.com/api/:path*` rewrite and `Cross-Origin-Opener-Policy: same-origin-allow-popups` in `vercel.json`, and updated `src/services/api.js` to use same-origin `/api` in production so `HttpOnly` session cookies are stored as first-party cookies.
+- **Testing:** Verified live on `https://trustvault-src.vercel.app`: browser registration (`201`), login (`200`), persistent dashboard (`200`), audit hash-chain rendering (`200`), logout (`200`), plus live `/api` proxy upload (`201`), G1 (`403`), `VIEW` (`200`), G3 `/download` refusal (`403`), immediate revoke (`200`), G2 post-revoke refusal (`403`), and owner delete (`200`).
+
+---
+
+## 7. Developer Reflection
 
 - **What I learned during development:**
   - UI permission hiding (`canDownload`, owner-only buttons) is purely UX—every guarantee (**G1–G5**) depends entirely on server middleware resolving identity from the server session and validating live database state on every request.
