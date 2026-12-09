@@ -96,7 +96,20 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 
 ---
 
-## 7. Developer Reflection
+## 7. Hardening `VIEW`-Only Image & PDF Previews Against Right-Click Saving (2026-12-09)
+- **Commit:** [`3757c10`](https://github.com/pavanvarmat/TrustVault/commit/3757c10) (`security(viewer): harden VIEW-only images with watermarked canvas and save/context-menu blocking`)
+- **Task:** Prevent `VIEW`-only recipients from right-clicking and saving shared photos via browser "Save image as...".
+- **AI output:** `DocumentDetailsPage.jsx` originally rendered every image preview as a standard `<img src={previewState.url} />` element and every PDF as a plain `<iframe>`.
+- **Issue identified:** While `/api/documents/:id/download` correctly rejected `VIEW`-only users (`403`), rendering a raw `<img>` tag allowed a recipient to right-click → **"Save image as..."** or drag the image off the page, and browser PDF iframes showed built-in Download/Print toolbar buttons.
+- **Correction:**
+  - Created `src/components/documents/ProtectedImageViewer.jsx` to render `VIEW`-only images onto an HTML5 `<canvas>` stamped with a diagonal viewer-email watermark (`TRUSTVAULT VIEW ONLY • <user.email>`), immediately revoke the temporary `blob:` URL, and place a transparent overlay shielding right-clicks and drags.
+  - Updated `src/pages/Documents/DocumentDetailsPage.jsx` and `src/pages/WorkspacePages.css` to block `onContextMenu`, text selection, `Ctrl+S`/`Ctrl+P`/`Ctrl+U` shortcuts, and `@media print` in `VIEW`-only mode, and append `#toolbar=0&navpanes=0` for `VIEW`-only PDFs.
+  - Documented honestly in `THREATS.md` (`T03`) that UI hardening stops casual saving while OS screenshots and DevTools network inspection remain inherent to any browser-rendered view.
+- **Testing:** `npm run build` compiled cleanly with zero errors; `npm --prefix server test` passed `7/7`.
+
+---
+
+## 8. Developer Reflection
 
 - **What I learned during development:**
   - UI permission hiding (`canDownload`, owner-only buttons) is purely UX—every guarantee (**G1–G5**) depends entirely on server middleware resolving identity from the server session and validating live database state on every request.
@@ -116,6 +129,7 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 
 - **Which vulnerabilities I discovered:**
   - `ACCESS_DENIED` audit entries initially exposed the target document's real `documentName` and `documentId` back to the denied probe caller via `GET /api/audit` and `GET /api/documents/dashboard`; fixed in commit `2344fd5` by masking restricted document metadata for non-owners/non-admins.
+  - `VIEW`-only image previews rendered via a standard `<img>` tag allowed recipients to right-click → *"Save image as..."*; mitigated with `ProtectedImageViewer.jsx` (`<canvas>` + viewer watermark + overlay + `#toolbar=0`), while documenting inherent browser screenshot/DevTools limitations honestly.
   - `npm install` flagged `multer@1.4.5-lts.2` deprecation warnings (recorded as a known maintenance item to upgrade to `multer@2.x`).
 
 - **How I verified the final implementation:**
