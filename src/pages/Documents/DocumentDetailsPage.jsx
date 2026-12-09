@@ -144,6 +144,16 @@ function DocumentDetailsPage() {
 
   const canDownload = doc?.isOwner || doc?.permission === 'DOWNLOAD';
 
+  // Disable right-click context menu ("Save as..." / "Save image as...") on Document Details
+  useEffect(() => {
+    const handleContextMenu = (event) => {
+      event.preventDefault();
+    };
+
+    document.addEventListener('contextmenu', handleContextMenu);
+    return () => document.removeEventListener('contextmenu', handleContextMenu);
+  }, []);
+
   // Block casual Ctrl+S / Cmd+S / Ctrl+P save & print shortcuts in VIEW-only mode
   useEffect(() => {
     if (!doc || canDownload) return undefined;
