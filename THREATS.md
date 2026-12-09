@@ -111,10 +111,11 @@ TrustVault is a secure document-sharing application built on a **MERN** architec
 - **Potential Impact:** Unauthorized export/local retention of a read-only document.
 - **Security Mitigation:**
   - `GET /api/documents/:id/view` uses `authorizeDocument('VIEW')` (`Content-Disposition: inline`), while `GET /api/documents/:id/download` uses `authorizeDocument('DOWNLOAD')`, which checks `activeShare.permission !== 'DOWNLOAD'` and returns `403 Forbidden` (plus writes `ACCESS_DENIED`).
-- **Actual Source Code Location:** `server/src/middleware/authorizeDocument.js` (`authorizeDocument` lines 53–70), `server/src/routes/documentRoutes.js` (`/:id/view`, `/:id/download`).
-- **Automated Test Proving the Protection:** `server/tests/security.test.js` — `"G3: enforces VIEW vs DOWNLOAD permission levels strictly on the server"` (and `"G2..."` verifying `DOWNLOAD` allows downloading before revoke).
+  - Frontend `VIEW`-only preview hardening (`DocumentDetailsPage.jsx` + `ProtectedImageViewer.jsx`): renders images onto an HTML5 `<canvas>` stamped with a viewer-identifying email watermark, immediately revokes temporary object URLs, blocks right-click/drag/save (`onContextMenu`, `user-select: none`, `Ctrl+S`/`Ctrl+P` interception, `@media print` hiding), and hides browser PDF download/print toolbars (`#toolbar=0&navpanes=0`).
+- **Actual Source Code Location:** `server/src/middleware/authorizeDocument.js` (`authorizeDocument` lines 53–70), `server/src/routes/documentRoutes.js` (`/:id/view`, `/:id/download`), `src/pages/Documents/DocumentDetailsPage.jsx`, `src/components/documents/ProtectedImageViewer.jsx`.
+- **Automated Test Proving the Protection:** `server/tests/security.test.js` — `"G3: enforces VIEW vs DOWNLOAD permission levels strictly on the server"` (and `"G2..."` verifying `DOWNLOAD` allows downloading before revoke). *(Frontend canvas/context-menu deterrence is verified via build & manual UI inspection; no automated browser test asserts right-click blocking.)*
 - **Actual Test Result:** **PASS** (verified `VIEW` allows `/api/documents/:id` and `/view` with `200` and denies `/download` with `403`).
-- **Residual Risk:** Because `/view` must deliver document bytes to the browser for inline rendering, a determined `VIEW`-only user can still screenshot the screen or inspect browser-fetched blob responses in DevTools.
+- **Residual Risk:** Frontend controls deter casual "Right-click → Save image as..." and toolbar downloads, but because `/view` must transmit image/document bytes to the browser for display, a technical user can still capture pixels via OS screenshots or inspect the `/view` HTTP response in browser DevTools. True copy prevention requires hardware DRM, which standard web browsers do not provide for arbitrary uploads.
 
 ### T04 — Unauthorised Sharing or Revocation
 - **Threat ID:** T04

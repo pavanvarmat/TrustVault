@@ -13,7 +13,9 @@ import PermissionBadge from '../../components/common/PermissionBadge';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
+import ProtectedImageViewer from '../../components/documents/ProtectedImageViewer';
 import documentService from '../../services/documentService';
+import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../services/api';
 import { useToast } from '../../context/ToastContext';
 import {
@@ -27,6 +29,7 @@ function DocumentDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
+  const { user } = useAuth();
 
   const [doc, setDoc] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -35,6 +38,7 @@ function DocumentDetailsPage() {
   const [previewState, setPreviewState] = useState({
     loading: false,
     url: '',
+    blob: null,
     textContent: '',
     mimeType: '',
     error: '',
@@ -70,6 +74,7 @@ function DocumentDetailsPage() {
     setPreviewState({
       loading: true,
       url: '',
+      blob: null,
       textContent: '',
       mimeType: documentMeta.mimeType,
       error: '',
@@ -86,7 +91,19 @@ function DocumentDetailsPage() {
         setPreviewState({
           loading: false,
           url: '',
+          blob: null,
           textContent: text,
+          mimeType: mime,
+          error: '',
+        });
+      } else if (mime.startsWith('image/')) {
+        const canExport =
+          documentMeta.isOwner || documentMeta.permission === 'DOWNLOAD';
+        setPreviewState({
+          loading: false,
+          url: canExport ? URL.createObjectURL(blob) : '',
+          blob,
+          textContent: '',
           mimeType: mime,
           error: '',
         });
@@ -95,6 +112,7 @@ function DocumentDetailsPage() {
         setPreviewState({
           loading: false,
           url: objectUrl,
+          blob: null,
           textContent: '',
           mimeType: mime,
           error: '',
@@ -104,6 +122,7 @@ function DocumentDetailsPage() {
       setPreviewState({
         loading: false,
         url: '',
+        blob: null,
         textContent: '',
         mimeType: '',
         error: extractErrorMessage(err, 'Unable to stream document preview.'),
@@ -126,6 +145,24 @@ function DocumentDetailsPage() {
   }, [previewState.url]);
 
   const canDownload = doc?.isOwner || doc?.permission === 'DOWNLOAD';
+
+  // Block casual Ctrl+S / Cmd+S / Ctrl+P save & print shortcuts in VIEW-only mode
+  useEffect(() => {
+    if (!doc || canDownload) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        ['s', 'p', 'u'].includes(event.key.toLowerCase())
+      ) {
+        event.preventDefault();
+        toast.info('Saving or printing is disabled in VIEW-only mode.');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [doc, canDownload, toast]);
 
   const handleDownload = async () => {
     if (!doc) return;
@@ -244,7 +281,16 @@ function DocumentDetailsPage() {
             </div>
 
             {/* Secure Inline Viewer */}
-            <section className="doc-viewer-card card" aria-label="Document preview">
+            <section
+              className={`doc-viewer-card card${!canDownload ? ' is-view-only' : ''}`}
+              aria-label="Document preview"
+              onContextMenu={(e) => {
+                if (!canDownload) e.preventDefault();
+              }}
+              onCopy={(e) => {
+                if (!canDownload) e.preventDefault();
+              }}
+            >
               <div className="doc-viewer-bar">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
                   <Eye size={16} aria-hidden="true" />
@@ -252,7 +298,11 @@ function DocumentDetailsPage() {
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
                   <Lock size={13} aria-hidden="true" />
-                  <span>No-cache stream</span>
+                  <span>
+                    {canDownload
+                      ? 'No-cache stream'
+                      : 'VIEW-ONLY • Save & right-click disabled'}
+                  </span>
                 </span>
               </div>
 
@@ -271,12 +321,25 @@ function DocumentDetailsPage() {
               ) : previewState.mimeType === 'application/pdf' && previewState.url ? (
                 <iframe
                   title={doc.name}
-                  src={previewState.url}
+                  src={
+                    canDownload
+                      ? previewState.url
+                      : `${previewState.url}#toolbar=0&navpanes=0`
+                  }
                   className="doc-viewer-frame"
                 />
-              ) : previewState.mimeType.startsWith('image/') && previewState.url ? (
+              ) : previewState.mimeType.startsWith('image/') &&
+                (previewState.blob || previewState.url) ? (
                 <div className="doc-viewer-image-wrap">
-                  <img src={previewState.url} alt={doc.name} />
+                  {canDownload ? (
+                    <img src={previewState.url} alt={doc.name} />
+                  ) : (
+                    <ProtectedImageViewer
+                      blob={previewState.blob}
+                      viewerLabel={user?.email || 'AUTHORIZED VIEWER'}
+                      alt={doc.name}
+                    />
+                  )}
                 </div>
               ) : (
                 <div style={{ padding: 'var(--space-8)', textAlign: 'center', color: 'var(--color-text-secondary)' }}>
