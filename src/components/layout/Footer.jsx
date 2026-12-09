@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, ExternalLink } from 'lucide-react';
+import { Lock, ExternalLink } from 'lucide-react';
+import trustvaultLogo from '../../assets/trustvault-shield.png';
 import './Footer.css';
 
 /**
@@ -38,7 +39,7 @@ function Footer() {
           <div className="tv-footer-brand-col">
             <Link to="/" className="tv-footer-brand">
               <span className="tv-footer-logo-mark" aria-hidden="true">
-                <ShieldCheck size={18} strokeWidth={2.2} />
+                <img src={trustvaultLogo} alt="" className="tv-footer-logo-img" />
               </span>
               <span className="tv-footer-brand-name">TRUSTVAULT</span>
             </Link>

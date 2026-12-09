@@ -1,6 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  ShieldCheck,
   LayoutDashboard,
   FolderLock,
   Users,
@@ -13,6 +12,7 @@ import {
   LogOut,
   X,
 } from 'lucide-react';
+import trustvaultLogo from '../../assets/trustvault-shield.png';
 import { useAuth } from '../../context/AuthContext';
 import './Sidebar.css';
 
@@ -57,7 +57,7 @@ function Sidebar({ isOpen, onClose }) {
         <div className="sidebar-header">
           <NavLink to="/dashboard" className="sidebar-brand" onClick={onClose}>
             <span className="sidebar-logo-mark" aria-hidden="true">
-              <ShieldCheck size={20} />
+              <img src={trustvaultLogo} alt="" className="sidebar-logo-img" />
             </span>
             <span className="sidebar-brand-text">TRUSTVAULT</span>
           </NavLink>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ShieldCheck, Menu, X, LayoutDashboard } from 'lucide-react';
+import { Menu, X, LayoutDashboard } from 'lucide-react';
+import trustvaultLogo from '../../assets/trustvault-shield.png';
 import { useAuth } from '../../context/AuthContext';
 import './Navbar.css';
 
@@ -89,9 +90,12 @@ function Navbar() {
           }}
         >
           <span className="navbar-logo-mark" aria-hidden="true">
-            <ShieldCheck size={20} strokeWidth={2.2} />
+            <img src={trustvaultLogo} alt="" className="navbar-logo-img" />
           </span>
-          <span className="navbar-brand-text">TRUSTVAULT</span>
+          <span className="navbar-brand-text">
+            <span className="brand-trust">Trust</span>
+            <span className="brand-vault">Vault</span>
+          </span>
         </Link>
 
         <nav className="navbar-links" aria-label="Primary navigation">

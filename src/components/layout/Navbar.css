@@ -34,15 +34,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.navbar-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .navbar-brand-text {
   line-height: 1;
+  font-size: 1.1875rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-trust {
+  color: var(--color-primary);
+}
+
+.brand-vault {
+  color: var(--color-secondary);
 }
 
 .navbar-links {
