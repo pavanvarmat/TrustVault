@@ -14,6 +14,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ErrorMessage from '../../components/common/ErrorMessage';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import ProtectedImageViewer from '../../components/documents/ProtectedImageViewer';
+import ProtectedPdfViewer from '../../components/documents/ProtectedPdfViewer';
 import documentService from '../../services/documentService';
 import { useAuth } from '../../context/AuthContext';
 import { extractErrorMessage } from '../../services/api';
@@ -96,7 +97,7 @@ function DocumentDetailsPage() {
           mimeType: mime,
           error: '',
         });
-      } else if (mime.startsWith('image/')) {
+      } else if (mime.startsWith('image/') || mime === 'application/pdf') {
         setPreviewState({
           loading: false,
           url: '',
@@ -325,15 +326,11 @@ function DocumentDetailsPage() {
                 </div>
               ) : previewState.textContent !== '' ? (
                 <pre className="doc-viewer-text">{previewState.textContent}</pre>
-              ) : previewState.mimeType === 'application/pdf' && previewState.url ? (
-                <iframe
-                  title={doc.name}
-                  src={
-                    canDownload
-                      ? previewState.url
-                      : `${previewState.url}#toolbar=0&navpanes=0`
-                  }
-                  className="doc-viewer-frame"
+              ) : previewState.mimeType === 'application/pdf' && previewState.blob ? (
+                <ProtectedPdfViewer
+                  blob={previewState.blob}
+                  showWatermark={!canDownload}
+                  viewerLabel={user?.email || 'AUTHORIZED VIEWER'}
                 />
               ) : previewState.mimeType.startsWith('image/') && previewState.blob ? (
                 <div className="doc-viewer-image-wrap">

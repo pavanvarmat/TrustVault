@@ -97,15 +97,17 @@ An honest, chronological record of prompts, AI outputs, real issues identified d
 ---
 
 ## 7. Hardening `VIEW`-Only Image & PDF Previews Against Right-Click Saving (2026-12-09)
-- **Commit:** [`3757c10`](https://github.com/pavanvarmat/TrustVault/commit/3757c10) (`security(viewer): harden VIEW-only images with watermarked canvas and save/context-menu blocking`)
-- **Task:** Prevent `VIEW`-only recipients from right-clicking and saving shared photos via browser "Save image as...".
-- **AI output:** `DocumentDetailsPage.jsx` originally rendered every image preview as a standard `<img src={previewState.url} />` element and every PDF as a plain `<iframe>`.
-- **Issue identified:** While `/api/documents/:id/download` correctly rejected `VIEW`-only users (`403`), rendering a raw `<img>` tag allowed a recipient to right-click → **"Save image as..."** or drag the image off the page, and browser PDF iframes showed built-in Download/Print toolbar buttons.
+- **Commits:** [`3757c10`](https://github.com/pavanvarmat/TrustVault/commit/3757c10), [`3bb5c90`](https://github.com/pavanvarmat/TrustVault/commit/3bb5c90), [`5e53fb2`](https://github.com/pavanvarmat/TrustVault/commit/5e53fb2) → PDF canvas viewer commit
+- **Task:** Prevent `VIEW`-only recipients (and Authorized Document Preview users) from right-clicking and saving shared images or PDFs via browser `"Save image as..."` / `"Save as..."`.
+- **AI output:** `DocumentDetailsPage.jsx` originally rendered images via `<img />` and PDFs via `<iframe src={blobUrl#toolbar=0}>`.
+- **Issue identified:**
+  1. Rendering a raw `<img>` allowed right-click `"Save image as..."` and drag-to-desktop.
+  2. Even after disabling `contextmenu` on `DocumentDetailsPage`, Chrome's built-in PDF viewer extension inside `<iframe src="blob:...">` runs in an isolated extension frame (`chrome-extension://...`) whose right-click events never bubble to the parent page—still showing `"Save as..."` and `"Print..."`.
 - **Correction:**
-  - Created `src/components/documents/ProtectedImageViewer.jsx` to render `VIEW`-only images onto an HTML5 `<canvas>` stamped with a diagonal viewer-email watermark (`TRUSTVAULT VIEW ONLY • <user.email>`), immediately revoke the temporary `blob:` URL, and place a transparent overlay shielding right-clicks and drags.
-  - Updated `src/pages/Documents/DocumentDetailsPage.jsx` and `src/pages/WorkspacePages.css` to block `onContextMenu`, text selection, `Ctrl+S`/`Ctrl+P`/`Ctrl+U` shortcuts, and `@media print` in `VIEW`-only mode, and append `#toolbar=0&navpanes=0` for `VIEW`-only PDFs.
-  - Documented honestly in `THREATS.md` (`T03`) that UI hardening stops casual saving while OS screenshots and DevTools network inspection remain inherent to any browser-rendered view.
-- **Testing:** `npm run build` compiled cleanly with zero errors; `npm --prefix server test` passed `7/7`.
+  - Created `src/components/documents/ProtectedImageViewer.jsx` and `src/components/documents/ProtectedPdfViewer.jsx` (`pdfjs-dist`) to render both images and multi-page PDFs onto HTML5 `<canvas>` elements stamped with a diagonal viewer-email watermark (`TRUSTVAULT VIEW ONLY • <user.email>`) for `VIEW`-only recipients, covered by transparent anti-contextmenu/drag shields.
+  - Updated `src/pages/Documents/DocumentDetailsPage.jsx` and `src/pages/WorkspacePages.css` to block `contextmenu` page-wide during document viewing, intercept `Ctrl+S`/`Ctrl+P`/`Ctrl+U`, and hide `.is-view-only` previews in `@media print`.
+  - Documented honestly in `THREATS.md` (`T03`) that UI hardening stops casual right-click/save actions while OS screenshots and DevTools network inspection remain inherent to any browser-rendered view.
+- **Testing:** `npm run build` compiled cleanly (`9.70s`, emitting `pdf.worker.min` bundle); `npm --prefix server test` passed `7/7`.
 
 ---
 
